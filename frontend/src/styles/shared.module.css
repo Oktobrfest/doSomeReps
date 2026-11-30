@@ -490,19 +490,20 @@
   flex: 1 1 var(--rep-btn-cluster-basis);
 }
 
-/* The form column dictates the question's height; the right column holds the
-   preview above the bottom-right Save button without adding height. */
-.splitLayout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 400px;
-  gap: 20px;
+/* Container-measured split layout shared by every question editor/creator:
+   stacks on narrow panes (< 640px) and places a fluid sticky preview column
+   beside the form once there is room, regardless of outer sidebars. */
+.splitContainer {
+  container-type: inline-size;
   width: 100%;
-  align-items: stretch;
 }
 
-.splitLayoutNoPreview > :first-child {
-  grid-column: 1 / -1;
-  grid-row: 1;
+.splitLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--rep-editor-gap);
+  width: 100%;
+  align-items: stretch;
 }
 
 .formPane {
@@ -510,10 +511,6 @@
 }
 
 .previewColumn {
-  grid-column: 2;
-  grid-row: 1;
-  contain: size;
-  height: 100%;
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -521,22 +518,12 @@
   gap: var(--rep-btn-row-gap);
 }
 
-.splitLayoutNoPreview .previewColumn {
-  contain: none;
-  height: auto;
-  align-self: end;
-}
-
 .previewTrack {
-  flex: 1 1 0;
+  flex: 0 0 auto;
   min-height: 0;
 }
 
 .previewPane {
-  position: sticky;
-  top: 20px;
-  max-height: 100%;
-  overflow-y: auto;
   box-sizing: border-box;
 }
 
@@ -545,30 +532,39 @@
   margin-top: auto;
 }
 
-@media (max-width: 991px) {
+@container (min-width: 640px) {
+  /* The form column dictates the question's height; the right column holds the
+     preview above any bottom-right Save button without adding height. */
   .splitLayout {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) var(--rep-editor-preview-width);
   }
 
-  .splitLayoutNoPreview > :first-child {
-    grid-column: auto;
-    grid-row: auto;
+  .splitLayoutNoPreview > .formPane {
+    grid-column: 1 / -1;
+    grid-row: 1;
   }
 
   .previewColumn {
-    grid-column: auto;
-    grid-row: auto;
+    grid-column: 2;
+    grid-row: 1;
+    contain: size;
+    height: 100%;
+  }
+
+  .splitLayoutNoPreview .previewColumn {
     contain: none;
     height: auto;
+    align-self: end;
   }
 
   .previewTrack {
-    flex: 0 0 auto;
+    flex: 1 1 0;
   }
 
   .previewPane {
-    position: static;
-    max-height: none;
-    overflow-y: visible;
+    position: sticky;
+    top: 20px;
+    max-height: min(100%, calc(100dvh - 40px));
+    overflow-y: auto;
   }
 }

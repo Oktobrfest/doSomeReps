@@ -80,34 +80,36 @@ function GeneratedCard({
         />
       </div>
 
-      <div
-        className={`${sharedStyles.splitLayout}${
-          previewOpen ? "" : ` ${sharedStyles.splitLayoutNoPreview}`
-        }`}
-      >
-        <div className={sharedStyles.formPane}>
-          <QuestionFields value={draft} onChange={onChange} />
-        </div>
+      <div className={sharedStyles.splitContainer}>
+        <div
+          className={`${sharedStyles.splitLayout}${
+            previewOpen ? "" : ` ${sharedStyles.splitLayoutNoPreview}`
+          }`}
+        >
+          <div className={sharedStyles.formPane}>
+            <QuestionFields value={draft} onChange={onChange} />
+          </div>
 
-        <div className={sharedStyles.previewColumn}>
-          {previewOpen && (
-            <div className={sharedStyles.previewTrack}>
-              <QuestionPreview
-                draft={draft}
-                onHide={() => setPreviewOpen(false)}
-                className={sharedStyles.previewPane}
-              />
-            </div>
-          )}
+          <div className={sharedStyles.previewColumn}>
+            {previewOpen && (
+              <div className={sharedStyles.previewTrack}>
+                <QuestionPreview
+                  draft={draft}
+                  onHide={() => setPreviewOpen(false)}
+                  className={sharedStyles.previewPane}
+                />
+              </div>
+            )}
 
-          <button
-            type="button"
-            className={`${sharedStyles.actionButton} ${sharedStyles.btnBlue} ${sharedStyles.bottomSaveBtn}`}
-            onClick={onSave}
-            disabled={busy}
-          >
-            Save Question
-          </button>
+            <button
+              type="button"
+              className={`${sharedStyles.actionButton} ${sharedStyles.btnBlue} ${sharedStyles.bottomSaveBtn}`}
+              onClick={onSave}
+              disabled={busy}
+            >
+              Save Question
+            </button>
+          </div>
         </div>
       </div>
 
