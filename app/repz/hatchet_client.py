@@ -6,6 +6,7 @@ Import and use `get_hatchet()` to get a singleton client, or call
 """
 
 import logging
+from datetime import timedelta
 import os
 
 from pydantic import BaseModel
@@ -51,7 +52,7 @@ def _get_generate_audio_task():
 
     @h.task(
         name="generate_quiz_audio",
-        execution_timeout="5m",
+        execution_timeout=timedelta(minutes=5),
         retries=2,
         input_validator=AudioGenerationInput,
     )
@@ -77,7 +78,7 @@ def _get_generate_questions_task():
 
     @h.task(
         name="generate_questions_workflow",
-        execution_timeout="5m",
+        execution_timeout=timedelta(minutes=5),
         retries=1,
         input_validator=QuestionGenInput,
     )
@@ -101,7 +102,7 @@ def _get_generate_questions_from_doc_task():
 
     @h.task(
         name="generate_questions_from_doc_workflow",
-        execution_timeout="10m",
+        execution_timeout=timedelta(minutes=10),
         retries=0,
         input_validator=DocumentGenInput,
     )

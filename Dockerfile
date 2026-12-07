@@ -76,7 +76,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Install hatchet-sdk directly in the runtime stage. It is deliberately
 # excluded from requirements.txt (builder stage) because its namespace-
 # package layout does not survive the multi-stage COPY of site-packages.
-RUN pip install --no-cache-dir "hatchet-sdk==1.42.1"
+RUN pip install --no-cache-dir "hatchet-sdk==2.0.2"
 
 
 # ARG NODE_ENV=production
