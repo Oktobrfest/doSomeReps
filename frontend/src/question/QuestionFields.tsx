@@ -1,7 +1,8 @@
-import { useId, type ChangeEvent } from "react";
+import { useId, type ChangeEvent, type ReactNode } from "react";
 import { AutoResizeTextarea } from "../components/AutoResizeTextarea";
 import { CategoryPicker } from "../components/CategoryPicker";
 import { notify } from "../toast/notify";
+import { QuestionPreview } from "./QuestionPreview";
 import { useFilePreviews } from "./useFilePreviews";
 import {
   QUESTION_PARTS,
@@ -153,63 +154,101 @@ interface QuestionFieldsProps {
   showAutoQue?: boolean;
   /** Open the categories to begin with, where picking one is the next thing to do. */
   categoriesExpanded?: boolean;
+  /** Whether the live preview pane sits open beside (or below) the fields. */
+  previewOpen?: boolean;
+  onHidePreview?: () => void;
+  /** Page-specific sections belonging in the full-width metadata block (e.g. stored audio). */
+  extraFields?: ReactNode;
+  /** Trailing primary control placed after the preview on phones and at the bottom-right on wide panes. */
+  bottomAction?: ReactNode;
 }
 
 /**
- * Everything a question is made of, editable.
+ * Everything a question is made of, editable alongside its live preview.
  *
  * The add-content page, the AI question generator and the question editor all
  * render this and nothing else of their own: whatever a writer can do to a
- * question, they can do the same way on all three.
+ * question, they can do the same way on all three. Once the container is wider
+ * than a medium tablet, question, hint and answer share horizontal subgrid
+ * checkpoints with the live preview while categories and metadata span full
+ * width underneath.
  */
 export function QuestionFields({
   value,
   onChange,
   showAutoQue = true,
   categoriesExpanded = false,
+  previewOpen = false,
+  onHidePreview,
+  extraFields,
+  bottomAction,
 }: QuestionFieldsProps) {
   const baseId = useId();
 
   return (
-    <div className={styles.fields}>
-      {QUESTION_PARTS.map((part) => (
-        <PartField key={part} part={part} draft={value} onChange={onChange} />
-      ))}
+    <div className={styles.workspaceContainer}>
+      <div
+        className={`${styles.workspace}${
+          previewOpen ? ` ${styles.workspaceSplit}` : ""
+        }`}
+      >
+        <div className={styles.partsColumn}>
+          {QUESTION_PARTS.map((part) => (
+            <PartField key={part} part={part} draft={value} onChange={onChange} />
+          ))}
+        </div>
 
-      <CategoryPicker
-        selectedCategories={value.categories}
-        onChange={(categories) => onChange({ ...value, categories })}
-        allowCreate
-        defaultExpanded={categoriesExpanded}
-      />
-
-      <div className={styles.options}>
-        <label className={styles.option} htmlFor={`${baseId}-privacy`}>
-          <input
-            type="checkbox"
-            id={`${baseId}-privacy`}
-            className={styles.checkbox}
-            checked={value.privacy}
-            onChange={(event) =>
-              onChange({ ...value, privacy: event.target.checked })
-            }
+        <div className={styles.metaSection}>
+          <CategoryPicker
+            selectedCategories={value.categories}
+            onChange={(categories) => onChange({ ...value, categories })}
+            allowCreate
+            defaultExpanded={categoriesExpanded}
           />
-          <span>Private only</span>
-        </label>
 
-        {showAutoQue && (
-          <label className={styles.option} htmlFor={`${baseId}-auto-que`}>
-            <input
-              type="checkbox"
-              id={`${baseId}-auto-que`}
-              className={styles.checkbox}
-              checked={value.autoQue}
-              onChange={(event) =>
-                onChange({ ...value, autoQue: event.target.checked })
-              }
-            />
-            <span>Add Question to Que</span>
-          </label>
+          <div className={styles.options}>
+            <label className={styles.option} htmlFor={`${baseId}-privacy`}>
+              <input
+                type="checkbox"
+                id={`${baseId}-privacy`}
+                className={styles.checkbox}
+                checked={value.privacy}
+                onChange={(event) =>
+                  onChange({ ...value, privacy: event.target.checked })
+                }
+              />
+              <span>Private only</span>
+            </label>
+
+            {showAutoQue && (
+              <label className={styles.option} htmlFor={`${baseId}-auto-que`}>
+                <input
+                  type="checkbox"
+                  id={`${baseId}-auto-que`}
+                  className={styles.checkbox}
+                  checked={value.autoQue}
+                  onChange={(event) =>
+                    onChange({ ...value, autoQue: event.target.checked })
+                  }
+                />
+                <span>Add Question to Que</span>
+              </label>
+            )}
+          </div>
+
+          {extraFields}
+        </div>
+
+        {previewOpen && (
+          <QuestionPreview
+            draft={value}
+            onHide={onHidePreview}
+            className={styles.previewCard}
+          />
+        )}
+
+        {bottomAction && (
+          <div className={styles.bottomAction}>{bottomAction}</div>
         )}
       </div>
     </div>

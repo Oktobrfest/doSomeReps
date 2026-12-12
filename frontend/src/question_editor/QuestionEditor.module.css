@@ -1,8 +1,9 @@
 /* Main Container: Minimize padding on mobile, standard on desktop */
 .editorContainer {
+  box-sizing: border-box;
   width: 100%;
-  max-width: none;
-  margin: 0;
+  max-width: var(--rep-editor-max-width);
+  margin: 0 auto;
   padding: 0;
 }
 
@@ -85,7 +86,6 @@
   border: 1.5px solid var(--rep-intent-cyan-bg);
   border-radius: var(--rep-radius-card);
   overflow: hidden;
-  margin-top: 16px;
 }
 
 .audioHeader {

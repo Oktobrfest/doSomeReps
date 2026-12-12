@@ -18,7 +18,8 @@ interface QuestionPreviewProps {
  * The live preview pane around a draft, identical on every page that writes one.
  *
  * The add-content page, the AI question generator and the question editor all
- * render this.
+ * render this through `QuestionFields`, where its three part slots share
+ * horizontal grid tracks with the three editable part fields.
  */
 export function QuestionPreview({
   draft,
@@ -27,30 +28,37 @@ export function QuestionPreview({
 }: QuestionPreviewProps) {
   const [imageView, setImageView] = useState<{ images: string[]; startIndex: number } | null>(null);
   return (
-    <div className={`${styles.preview}${className ? ` ${className}` : ""}`}>
-      <div className={styles.previewPaneHeader}>
-        <h5 className={styles.previewPaneTitle}>
-          <i className="fa fa-eye"></i> Live Preview
-        </h5>
-        {onHide && (
-          <button
-            type="button"
-            className={`${sharedStyles.actionButton} ${sharedStyles.buttonSm} ${sharedStyles.btnQuiet}`}
-            onClick={onHide}
-            title="Collapse Preview"
-          >
-            Hide
-          </button>
-        )}
-      </div>
+    <>
+      <QuestionView
+        draft={draft}
+        onOpen={(images, startIndex) => setImageView({ images, startIndex })}
+        className={`${styles.preview}${className ? ` ${className}` : ""}`}
+        leading={
+          <>
+            <div className={styles.previewPaneHeader}>
+              <h5 className={styles.previewPaneTitle}>
+                <i className="fa fa-eye"></i> Live Preview
+              </h5>
+              {onHide && (
+                <button
+                  type="button"
+                  className={`${sharedStyles.actionButton} ${sharedStyles.buttonSm} ${sharedStyles.btnQuiet}`}
+                  onClick={onHide}
+                  title="Collapse Preview"
+                >
+                  Hide
+                </button>
+              )}
+            </div>
 
-      <div className={styles.previewMetaRow}>
-        <strong>Preview View</strong>
-        <CategoryChips names={draft.categories} />
-      </div>
-
-      <QuestionView draft={draft} onOpen={(images, startIndex) => setImageView({ images, startIndex })} />
+            <div className={styles.previewMetaRow}>
+              <strong>Preview View</strong>
+              <CategoryChips names={draft.categories} />
+            </div>
+          </>
+        }
+      />
       {imageView && <ImageModal {...imageView} onClose={() => setImageView(null)} />}
-    </div>
+    </>
   );
 }

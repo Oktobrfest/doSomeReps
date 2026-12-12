@@ -1,6 +1,6 @@
 .container {
   width: 100%;
-  max-width: none;
+  max-width: var(--rep-editor-max-width);
   margin: 0 auto;
   padding: 12px 6px;
   box-sizing: border-box;

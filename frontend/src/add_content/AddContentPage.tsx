@@ -4,7 +4,6 @@ import { useAskAi } from "../ask_ai/useAskAi";
 import type { AskAiContext } from "../ask_ai/types";
 import { QuestionDraftActions } from "../question/QuestionDraftActions";
 import { QuestionFields } from "../question/QuestionFields";
-import { QuestionPreview } from "../question/QuestionPreview";
 import { createQuestion } from "../question/question_api";
 import {
   draftError,
@@ -127,37 +126,22 @@ export function AddContentPage() {
           />
         </div>
 
-        <div className={sharedStyles.splitContainer}>
-          <div
-            className={`${sharedStyles.splitLayout}${
-              previewOpen ? "" : ` ${sharedStyles.splitLayoutNoPreview}`
-            }`}
-          >
-            <div className={sharedStyles.formPane}>
-              <QuestionFields value={draft} onChange={setDraft} categoriesExpanded />
-            </div>
-
-            <div className={sharedStyles.previewColumn}>
-              {previewOpen && (
-                <div className={sharedStyles.previewTrack}>
-                  <QuestionPreview
-                    draft={draft}
-                    onHide={() => setPreviewOpen(false)}
-                    className={sharedStyles.previewPane}
-                  />
-                </div>
-              )}
-
-              <button
-                type="submit"
-                className={`${sharedStyles.actionButton} ${sharedStyles.btnBlue} ${sharedStyles.bottomSaveBtn}`}
-                disabled={saving}
-              >
-                {saving ? "Saving..." : "Save Question"}
-              </button>
-            </div>
-          </div>
-        </div>
+        <QuestionFields
+          value={draft}
+          onChange={setDraft}
+          categoriesExpanded
+          previewOpen={previewOpen}
+          onHidePreview={() => setPreviewOpen(false)}
+          bottomAction={
+            <button
+              type="submit"
+              className={`${sharedStyles.actionButton} ${sharedStyles.btnBlue}`}
+              disabled={saving}
+            >
+              {saving ? "Saving..." : "Save Question"}
+            </button>
+          }
+        />
       </form>
 
       <div id="ask-ai-conversation-root" className={styles.askAiRoot}>

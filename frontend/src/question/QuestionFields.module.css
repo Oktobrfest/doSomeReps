@@ -1,7 +1,73 @@
-.fields {
+/* Container-measured draft workspace shared by every question editor/creator:
+   stacks on phones and portrait/medium tablets (< 860px container) and pairs
+   question, hint and answer horizontally across subgrid row checkpoints beside
+   a quiz-width live preview once there is room. */
+.workspaceContainer {
+  container-type: inline-size;
+  width: 100%;
+  max-width: var(--rep-editor-max-width);
+  margin-inline: auto;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--rep-editor-gap);
+  width: 100%;
+}
+
+.partsColumn,
+.metaSection {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--rep-editor-gap);
+  min-width: 0;
+}
+
+.bottomAction {
+  display: grid;
+}
+
+@container (min-width: 860px) {
+  .workspaceSplit {
+    grid-template-columns:
+      minmax(0, var(--rep-editor-form-track))
+      minmax(0, var(--rep-editor-preview-track));
+  }
+
+  .workspaceSplit .partsColumn {
+    grid-column: 1;
+    grid-row: 1 / 4;
+    display: grid;
+    grid-template-rows: subgrid;
+  }
+
+  .workspaceSplit .previewCard.previewCard {
+    grid-column: 2;
+    grid-row: 1 / 4;
+    display: grid;
+    grid-template-rows: subgrid;
+  }
+
+  .workspaceSplit .partsColumn > *,
+  .workspaceSplit .previewCard > * {
+    align-self: start;
+    min-width: 0;
+  }
+
+  .workspaceSplit .metaSection {
+    grid-column: 1 / -1;
+    grid-row: 4;
+  }
+
+  .workspaceSplit .bottomAction {
+    grid-column: 1 / -1;
+    grid-row: 5;
+  }
+
+  .bottomAction {
+    justify-self: end;
+  }
 }
 
 /* ---------- One part of a question ---------- */
@@ -10,6 +76,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-width: 0;
 
   padding: 8px;
 
@@ -43,6 +110,7 @@
 }
 
 .textarea {
+  box-sizing: border-box;
   width: 100%;
   padding: 6px;
 

@@ -8,7 +8,6 @@ import { CategoryPicker } from "../components/CategoryPicker";
 import { LoadingState } from "../components/LoadingState";
 import { QuestionDraftActions } from "../question/QuestionDraftActions";
 import { QuestionFields } from "../question/QuestionFields";
-import { QuestionPreview } from "../question/QuestionPreview";
 import { createQuestion, extendQuestion } from "../question/question_api";
 import { emptyDraft, type QuestionDraft } from "../question/question_types";
 import { errorMessage } from "../lib/errors";
@@ -80,38 +79,22 @@ function GeneratedCard({
         />
       </div>
 
-      <div className={sharedStyles.splitContainer}>
-        <div
-          className={`${sharedStyles.splitLayout}${
-            previewOpen ? "" : ` ${sharedStyles.splitLayoutNoPreview}`
-          }`}
-        >
-          <div className={sharedStyles.formPane}>
-            <QuestionFields value={draft} onChange={onChange} />
-          </div>
-
-          <div className={sharedStyles.previewColumn}>
-            {previewOpen && (
-              <div className={sharedStyles.previewTrack}>
-                <QuestionPreview
-                  draft={draft}
-                  onHide={() => setPreviewOpen(false)}
-                  className={sharedStyles.previewPane}
-                />
-              </div>
-            )}
-
-            <button
-              type="button"
-              className={`${sharedStyles.actionButton} ${sharedStyles.btnBlue} ${sharedStyles.bottomSaveBtn}`}
-              onClick={onSave}
-              disabled={busy}
-            >
-              Save Question
-            </button>
-          </div>
-        </div>
-      </div>
+      <QuestionFields
+        value={draft}
+        onChange={onChange}
+        previewOpen={previewOpen}
+        onHidePreview={() => setPreviewOpen(false)}
+        bottomAction={
+          <button
+            type="button"
+            className={`${sharedStyles.actionButton} ${sharedStyles.btnBlue}`}
+            onClick={onSave}
+            disabled={busy}
+          >
+            Save Question
+          </button>
+        }
+      />
 
       <div className={styles.askAiRoot}>
         <AskAiPanel state={askAi} />

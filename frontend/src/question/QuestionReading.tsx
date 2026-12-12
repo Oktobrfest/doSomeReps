@@ -87,22 +87,43 @@ export function QuestionBody({ draft, part, onOpen }: {
   </>;
 }
 
-/** The full view and editor previews use identical content and start expanded. */
-export function QuestionView({ draft, onOpen }: { draft: QuestionDraft; onOpen: OpenImages }) {
+/**
+ * The full view and editor previews use identical content and start expanded.
+ * Each part occupies its own slot so a subgrid host can align question, hint
+ * and answer horizontally beside their editor fields.
+ */
+export function QuestionView({
+  draft,
+  onOpen,
+  leading,
+  className,
+}: {
+  draft: QuestionDraft;
+  onOpen: OpenImages;
+  leading?: ReactNode;
+  className?: string;
+}) {
   const [hintOpen, setHintOpen] = useState(true);
   const [answerOpen, setAnswerOpen] = useState(true);
   const hasHint = Boolean(draft.text.hint) || draft.pics.hint.length > 0 || draft.files.hint.length > 0;
   return (
-    <div className={styles.reading}>
-      <QuestionBody draft={draft} part="question" onOpen={onOpen} />
+    <div className={`${styles.reading}${className ? ` ${className}` : ''}`}>
+      <div className={styles.questionSlot}>
+        {leading}
+        <QuestionBody draft={draft} part="question" onOpen={onOpen} />
+      </div>
       {hasHint && (
-        <QuestionPart part="hint" disclosure={{ open: hintOpen, onToggle: () => setHintOpen((open) => !open) }}>
-          <QuestionBody draft={draft} part="hint" onOpen={onOpen} />
-        </QuestionPart>
+        <div className={styles.hintSlot}>
+          <QuestionPart part="hint" disclosure={{ open: hintOpen, onToggle: () => setHintOpen((open) => !open) }}>
+            <QuestionBody draft={draft} part="hint" onOpen={onOpen} />
+          </QuestionPart>
+        </div>
       )}
-      <QuestionPart part="answer" disclosure={{ open: answerOpen, onToggle: () => setAnswerOpen((open) => !open) }}>
-        <QuestionBody draft={draft} part="answer" onOpen={onOpen} />
-      </QuestionPart>
+      <div className={styles.answerSlot}>
+        <QuestionPart part="answer" disclosure={{ open: answerOpen, onToggle: () => setAnswerOpen((open) => !open) }}>
+          <QuestionBody draft={draft} part="answer" onOpen={onOpen} />
+        </QuestionPart>
+      </div>
     </div>
   );
 }
