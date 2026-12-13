@@ -1,6 +1,25 @@
 ARG NODE_ENV=prod
 ARG PYTHON_VERSION=3.14
 ARG PYTHON_LIB_VERSION=3.14
+ARG NODE_VERSION=26
+
+# Official Node.js LTS toolchain; Debian's packaged nodejs lags behind upstream LTS.
+FROM node:${NODE_VERSION}-trixie-slim AS node-toolchain
+
+
+# =====  Frontend build    =====
+FROM node-toolchain AS frontend-builder
+
+ARG NODE_ENV
+
+WORKDIR /frontend
+COPY frontend/package*.json ./
+RUN if [ "$NODE_ENV" = "prod" ]; then npm ci; else npm install; fi
+
+# Copy frontend source files for Vite build
+COPY frontend/ ./
+RUN NODE_ENV=production npm run build
+
 
 FROM python:${PYTHON_VERSION}-slim-trixie AS builder
 
@@ -25,8 +44,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libgomp1 \
     libpq5 \
     libstdc++6 \
-    nodejs \
-    npm \
     postgresql-client \
     tini \
     unixodbc \
@@ -39,17 +56,6 @@ RUN if [ "$NODE_ENV" != "prod" ]; then pip install setuptools; fi && \
         pip install --extra-index-url https://www.piwheels.org/simple -r requirements.txt; \
     else pip install -r requirements.txt; \
     fi
-
-# Node.js dependencies and build
-WORKDIR /frontend
-COPY frontend/package*.json ./
-RUN if [ "$NODE_ENV" = "prod" ]; then npm ci; else npm install; fi
-
-# Copy frontend source files for Vite build
-COPY frontend/ ./
-RUN NODE_ENV=production npm run build
-
-WORKDIR /app
 
 
 # =====  Final production stage    =====
@@ -96,8 +102,14 @@ RUN pip install --no-cache-dir "hatchet-sdk==2.0.3"
 FROM base-runtime AS development
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    g++ unixodbc-dev gnupg nodejs npm build-essential \
+    g++ unixodbc-dev gnupg build-essential \
  && rm -rf /var/lib/apt/lists/*
+
+# entrypoint.sh runs the frontend build at startup, so dev needs the Node toolchain.
+COPY --from=node-toolchain /usr/local/bin/node /usr/local/bin/node
+COPY --from=node-toolchain /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+ && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
 
 COPY requirements.txt requirements-dev.txt /tmp/requirements/
 RUN pip install -r /tmp/requirements/requirements-dev.txt
@@ -112,7 +124,7 @@ ENV FLASK_ENV=development \
 FROM base-runtime AS prod
 
 COPY app /app
-COPY --from=builder /app/repz/static/vite_dist/ /app/repz/static/vite_dist/
+COPY --from=frontend-builder /app/repz/static/vite_dist/ /app/repz/static/vite_dist/
 
 RUN mkdir -p /app/piper_voices && \
     for voice in \

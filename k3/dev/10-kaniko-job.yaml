@@ -34,7 +34,7 @@ spec:
             # - --context=git://github.com/Oktobrfest/doSomeReps.git#master
             #  - --context=https://github.com/Oktobrfest/doSomeReps.git try next  
             - --dockerfile=Dockerfile
-            - --build-arg=NODE_ENV=dev
+            - --build-arg=NODE_ENV=development
             - --skip-unused-stages
             - --context-sub-path=doSomeReps-dev
             - --destination=docker.io/oktobrfest/reps-dev:1-12-25

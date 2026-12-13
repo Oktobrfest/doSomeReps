@@ -37,7 +37,7 @@ spec:
 
       containers:
         - name: hatchet-worker
-          image: docker.io/oktobrfest/reps@sha256:e50717b6269a462fc83f325787409b256c7e3f3ccd13316e2afb09bb34720152
+          image: docker.io/oktobrfest/reps:latest
           imagePullPolicy: Always
 
           command: ["python", "-m", "repz.hatchet_workflow"]
