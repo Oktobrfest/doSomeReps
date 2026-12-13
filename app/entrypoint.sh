@@ -40,7 +40,7 @@ if [ "$FLASK_ENV" = "development" ] || [ "$FLASK_DEBUG" = "1" ]; then
         #  reloader will likely give problems too!!
     fi
     if [ "$IDE" = "pycharm" ]; then
-        pip install pydevd-pycharm==242.10180.30
+        pip install pydevd-pycharm==263.9005.27
         echo "PYCHARM DEBUGGING:::::::"
         echo "Starting Flask like this: /n flask run --host=0.0.0.0
         --port=${APP_PORT} --no-reload"

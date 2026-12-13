@@ -73,8 +73,8 @@ _PAGE = """
           <td>{{ u.id }}</td>
           <td>{{ u.username }}</td>
           <td>{{ u.email }}</td>
-          <td class="role-{{ 'admin' if u.role == 2 else 'user' }}">
-            {{ 'admin' if u.role == 2 else 'user' }}
+          <td class="role-{{ 'admin' if u.is_admin else 'user' }}">
+            {{ 'admin' if u.is_admin else 'user' }}
           </td>
           <td>
             <a class="btn" href="{{ url_for('dev_auth.dev_login_as', user_id=u.id) }}">

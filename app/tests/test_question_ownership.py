@@ -3,9 +3,10 @@ import os
 import sys
 import unittest
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from flask import Flask
+from werkzeug.datastructures import MultiDict
 
 # Add the parent directory of 'repz' to the Python path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
@@ -25,6 +26,9 @@ class FakeQuery:
 
     def filter(self, *criteria):
         self.criteria.extend(criteria)
+        return self
+
+    def filter_by(self, **_criteria):
         return self
 
     def first(self):
@@ -173,6 +177,165 @@ class TestDeleteqOwnership(unittest.TestCase):
         self.assertIn(
             'question.created_by', ' '.join(criteria_sql(fake_session))
         )
+
+
+class TestGetqAndDeleteAudioOwnership(unittest.TestCase):
+    """Reading a question, or deleting its audio, goes through the same gate."""
+
+    def setUp(self):
+        self.app = Flask(__name__)
+        self.app.config['TESTING'] = True
+
+    def test_getq_rejects_a_foreign_question(self):
+        from repz.ajax.quest_ajx import quest_ajx as module
+
+        with self.app.test_request_context(method='POST', json=42):
+            with patch.object(module, '_owned_question', return_value=None) as owned:
+                _, status = module.getq.__wrapped__()
+
+        owned.assert_called_once_with(42)
+        self.assertEqual(status, 404)
+
+    def test_delete_audio_leaves_a_foreign_question_untouched(self):
+        from repz.ajax.quest_ajx import quest_ajx as module
+
+        fake_session = FakeSession(SimpleNamespace(question_id=42, object_key='k'))
+
+        with self.app.test_request_context(method='POST', json={'audio_id': 5}):
+            with patch.object(module, 'session', fake_session), \
+                 patch.object(module, '_owned_question', return_value=None) as owned, \
+                 patch.object(module, 'get_s3') as get_s3:
+                _, status = module.delete_audio.__wrapped__()
+
+        owned.assert_called_once_with(42)
+        self.assertEqual(status, 404)
+        get_s3.assert_not_called()
+        self.assertEqual(fake_session.deleted, [])
+        self.assertEqual(fake_session.commits, 0)
+
+
+class TestRateqOwnership(unittest.TestCase):
+    """A quiz entry belonging to someone else cannot be rated through."""
+
+    def test_foreign_quiz_entry_is_rejected(self):
+        from repz.ajax.quest_ajx import quest_ajx as module
+
+        fake_session = Mock()
+        fake_session.execute.return_value.scalar.return_value = None
+
+        app = Flask(__name__)
+        with app.test_request_context(method='POST', json={'quizq_id': 9, 'rating': 5}):
+            module.g._login_user = SimpleNamespace(id=7)
+            with patch.object(module, 'session', fake_session):
+                _, status = module.rateq.__wrapped__()
+
+        self.assertEqual(status, 404)
+        self.assertIn('quizq.user_id', str(fake_session.execute.call_args[0][0]))
+        fake_session.add.assert_not_called()
+        fake_session.commit.assert_not_called()
+
+    def test_changed_rating_is_saved(self):
+        from repz.ajax.quest_ajx import quest_ajx as module
+
+        existing = SimpleNamespace(rating=2)
+        fake_session = Mock()
+        fake_session.execute.return_value.scalar.return_value = 42
+        fake_session.query.return_value.filter.return_value.first.return_value = existing
+
+        app = Flask(__name__)
+        app.secret_key = 'test'
+        with app.test_request_context(method='POST', json={'quizq_id': 9, 'rating': 5}):
+            module.g._login_user = SimpleNamespace(id=7)
+            with patch.object(module, 'session', fake_session):
+                module.rateq.__wrapped__()
+
+        self.assertEqual(existing.rating, 5)
+        fake_session.commit.assert_called_once()
+
+
+class TestSaveqRejectedUpload(unittest.TestCase):
+    """A rejected upload must leave the question's existing pictures alone."""
+
+    def test_no_picture_is_deleted(self):
+        from repz.ajax.quest_ajx import quest_ajx as module
+
+        payload = {'id': 42, 'pics_by_type': {'hint': [], 'answer': [], 'question': []}}
+        dropped = SimpleNamespace(pic_type='question_image', pic_string='old.png')
+        owned = SimpleNamespace(question_id=42, pics=[dropped])
+        fake_session = FakeSession(owned)
+
+        app = Flask(__name__)
+        with app.test_request_context(method='POST', data={'question': json.dumps(payload)}):
+            with patch.object(module, 'session', fake_session), \
+                 patch.object(module, 'current_user', SimpleNamespace(id=7)), \
+                 patch.object(module, 'apply_draft'), \
+                 patch.object(module, 'save_pictures', side_effect=ValueError('nope')), \
+                 patch.object(module, 'delete_pic') as delete_pic:
+                _, status = module.saveq.__wrapped__()
+
+        self.assertEqual(status, 400)
+        delete_pic.assert_not_called()
+        self.assertEqual(fake_session.commits, 0)
+
+
+class TestAdminOnlyUploads(unittest.TestCase):
+    """SVG can carry script, so only admins may upload it."""
+
+    def setUp(self):
+        self.app = Flask(__name__)
+        self.app.config.update(
+            UPLOADED_IMAGES_DEST='uploads',
+            ALLOWED_EXTENSIONS={'png', 'svg'},
+            ADMIN_ONLY_EXTENSIONS={'svg'},
+        )
+
+    def _save(self, pics, is_admin):
+        from repz.home import form_helpers as module
+
+        files_request = SimpleNamespace(files=MultiDict({'question_image': pics}))
+        target = SimpleNamespace(pics=[])
+
+        with self.app.app_context():
+            with patch.object(module, 'current_user', SimpleNamespace(is_admin=is_admin)), \
+                 patch.object(module, 'get_s3'):
+                module.save_pictures(target, files_request)
+
+        return target
+
+    def test_non_admin_svg_is_rejected_before_it_is_saved(self):
+        pic = Mock(filename='diagram.svg')
+        with self.assertRaises(ValueError):
+            self._save([pic], is_admin=False)
+        pic.save.assert_not_called()
+
+    def test_admin_svg_is_saved(self):
+        pic = Mock(filename='diagram.svg')
+        target = self._save([pic], is_admin=True)
+        pic.save.assert_called_once()
+        self.assertEqual(len(target.pics), 1)
+
+    def test_non_admin_png_is_saved(self):
+        pic = Mock(filename='photo.png')
+        target = self._save([pic], is_admin=False)
+        pic.save.assert_called_once()
+        self.assertEqual(len(target.pics), 1)
+
+    def test_one_rejected_file_saves_none_of_the_batch(self):
+        png, svg = Mock(filename='photo.png'), Mock(filename='diagram.svg')
+        with self.assertRaises(ValueError):
+            self._save([png, svg], is_admin=False)
+        png.save.assert_not_called()
+
+    def test_bad_filename_is_a_validation_error(self):
+        with self.assertRaises(ValueError):
+            self._save([Mock(filename='.png')], is_admin=False)
+
+    def test_uploadable_extensions_by_role(self):
+        from repz.home.form_validation import uploadable_extensions
+
+        with self.app.app_context():
+            self.assertEqual(uploadable_extensions(SimpleNamespace(is_admin=True)), {'png', 'svg'})
+            self.assertEqual(uploadable_extensions(SimpleNamespace(is_admin=False)), {'png'})
 
 
 class TestBlockUserSelfBlock(unittest.TestCase):

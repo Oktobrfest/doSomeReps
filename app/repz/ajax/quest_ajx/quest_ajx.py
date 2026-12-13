@@ -9,7 +9,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import joinedload
 
 from repz.s3_ext import get_s3
-from ...models import q_pic, users, question, quizq, category, rating, audio, flag, FlagCategory
+from ...models import users, question, quizq, category, rating, audio, flag, FlagCategory
 from repz.extensions import cache
 from ...database import session
 from repz.routes import quest_ajx
@@ -115,17 +115,19 @@ def saveq():
     except QuestionValidationError as err:
         return jsonify({"error": str(err)}), 400
 
-    # Images the editor dropped are the ones it did not send back.
-    kept = payload.get("pics_by_type") or {}
-    for pic in list(q.pics):
-        part = PIC_PART_BY_TYPE.get(pic.pic_type)
-        if part and pic.pic_string not in set(kept.get(part) or []):
-            delete_pic(pic)
-
+    # Nor until every new upload has been accepted.
+    existing_pics = list(q.pics)
     try:
         save_pictures(q, request)
     except ValueError as err:
         return jsonify({"error": str(err)}), 400
+
+    # Images the editor dropped are the ones it did not send back.
+    kept = payload.get("pics_by_type") or {}
+    for pic in existing_pics:
+        part = PIC_PART_BY_TYPE.get(pic.pic_type)
+        if part and pic.pic_string not in set(kept.get(part) or []):
+            delete_pic(pic)
 
     session.commit()
 
@@ -233,12 +235,9 @@ def getq():
     # get The submitted Json values
     question_id = request.get_json()
 
-    question_obj = (
-        session.query(question)
-        .outerjoin(q_pic, question.question_id == q_pic.question_id)
-        .filter(question.question_id == question_id)
-        .first()
-    )
+    question_obj = _owned_question(question_id)
+    if question_obj is None:
+        return jsonify({"error": "Question not found."}), 404
 
     audio_files = []
     # Query audio records directly to avoid relationship loading/stale cache issues
@@ -273,7 +272,7 @@ def delete_audio():
         return jsonify({"error": "Missing audio ID"}), 400
 
     aud = session.query(audio).filter_by(audio_id=audio_id).first()
-    if not aud:
+    if not aud or _owned_question(aud.question_id) is None:
         return jsonify({"error": "Audio asset not found"}), 404
 
     # Delete from S3 if object_key exists
@@ -339,8 +338,12 @@ def rateq():
     rated = data['rating']
     UID = g._login_user.id
 
-    question_id_qry = select(quizq.question_id).where(quizq.quizq_id == quizq_id)
+    question_id_qry = select(quizq.question_id).where(
+        quizq.quizq_id == quizq_id, quizq.user_id == UID
+    )
     question_id = session.execute(question_id_qry).scalar()
+    if question_id is None:
+        return jsonify({"error": "Question not found."}), 404
 
     existing_rating = session.query(rating).filter(rating.question_id == question_id, rating.user_id == UID).first()
 
@@ -351,11 +354,11 @@ def rateq():
                         rating = rated,)
 
         session.add(new_rating)
-        session.commit()
         msg = "Question Rated"
     else:
         existing_rating.rating = rated
         msg = "Question Rating Updated"
 
+    session.commit()
     flash(msg, category="success")
     return msg

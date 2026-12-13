@@ -113,6 +113,10 @@ user_languages = Table(
     Column("user_id", ForeignKey("users.id"), primary_key=True),
 )
 
+USER_ROLE = 1
+ADMIN_ROLE = 2
+
+
 class users(UserMixin, Base):
     __tablename__ = "users"
     id = sa.Column(
@@ -125,7 +129,7 @@ class users(UserMixin, Base):
     password = sa.Column(
         sa.String(200), primary_key=False, unique=False, nullable=True
     )
-    role = sa.Column(sa.Integer, index=False, nullable=False, default=1)
+    role = sa.Column(sa.Integer, index=False, nullable=False, default=USER_ROLE)
     email_verified = sa.Column(sa.Boolean, index=False, nullable=False, default=False)
     token = sa.Column(sa.String(60), nullable=True)
     favorates = relationship(
@@ -183,6 +187,10 @@ class users(UserMixin, Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
+
+    @property
+    def is_admin(self) -> bool:
+        return self.role == ADMIN_ROLE
 
 class UserAIProvider(Base):
     __tablename__ = "user_ai_providers"

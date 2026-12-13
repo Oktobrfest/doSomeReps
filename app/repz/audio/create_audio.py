@@ -308,7 +308,7 @@ class create_audio:
             if cached_voice is not None:
                 return cached_voice
 
-            from piper import PiperVoice  # type: ignore[import-not-found]
+            from piper_tts import PiperVoice  # type: ignore[import-not-found]
 
             model_path = self.voices_dir / f"{voice_name}.onnx"
             config_path = self.voices_dir / f"{voice_name}.onnx.json"
@@ -334,7 +334,7 @@ class create_audio:
         _LOGGER.info("Downloading Piper voice '%s' into '%s'", voice_name, self.voices_dir)
 
         try:
-            from piper.download_voices import download_voice  # type: ignore[import-not-found]
+            from piper_tts.download_voices import download_voice  # type: ignore[import-not-found]
         except ImportError as exc:
             raise RuntimeError(
                 "piper-tts is required to create audio. Install project requirements."
@@ -348,7 +348,7 @@ class create_audio:
             )
 
     def _synthesis_config(self, speaker_id: Optional[int] = None) -> Any:
-        from piper import SynthesisConfig  # type: ignore[import-not-found]
+        from piper_tts import SynthesisConfig  # type: ignore[import-not-found]
 
         return SynthesisConfig(
             speaker_id=speaker_id,

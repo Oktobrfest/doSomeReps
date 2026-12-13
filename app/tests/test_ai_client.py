@@ -4,7 +4,7 @@ import json
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-import httpx
+import httpx2
 import pytest
 from flask import Flask
 from openai import APIStatusError
@@ -65,7 +65,7 @@ def transport(monkeypatch):
                 ],
             }
         )
-        return httpx.Response(
+        return httpx2.Response(
             response["status"], json=body, headers=response["headers"]
         )
 
@@ -74,7 +74,7 @@ def transport(monkeypatch):
         client,
         "DefaultHttpxClient",
         lambda **kwargs: real_client(
-            transport=httpx.MockTransport(handle),
+            transport=httpx2.MockTransport(handle),
             **kwargs,
         ),
     )

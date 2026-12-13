@@ -1,4 +1,4 @@
-import { useId, type ChangeEvent, type ReactNode } from "react";
+import { useId, useMemo, type ChangeEvent, type ReactNode } from "react";
 import { AutoResizeTextarea } from "../components/AutoResizeTextarea";
 import { CategoryPicker } from "../components/CategoryPicker";
 import { notify } from "../toast/notify";
@@ -32,6 +32,25 @@ function filenameError(filename: string): string | null {
   return null;
 }
 
+/** The image extensions this user may upload, as base.html lists them. The
+ *  server enforces the same list; reading it here spares a rejected upload. */
+function uploadableExtensions(): string[] {
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="image-upload-extensions"]');
+  return meta?.content ? meta.content.split(",") : [];
+}
+
+/** Mirrors `repz.home.form_validation.file_extension`. */
+function fileExtension(filename: string): string {
+  const dot = filename.indexOf(".");
+  return dot === -1 ? "" : filename.slice(dot + 1).toLowerCase();
+}
+
+function fileTypeError(filename: string, uploadable: string[]): string | null {
+  return uploadable.includes(fileExtension(filename))
+    ? null
+    : `"${filename}" is not an image type you can upload.`;
+}
+
 interface PartFieldProps {
   part: QuestionPart;
   draft: QuestionDraft;
@@ -48,6 +67,7 @@ function PartField({ part, draft, onChange }: PartFieldProps) {
   const files = draft.files[part];
   const pics = draft.pics[part];
   const previews = useFilePreviews(files);
+  const uploadable = useMemo(uploadableExtensions, []);
 
   const replace = <K extends "text" | "pics" | "files">(
     key: K,
@@ -60,7 +80,7 @@ function PartField({ part, draft, onChange }: PartFieldProps) {
     event.target.value = "";
 
     const problems = picked
-      .map((file) => filenameError(file.name))
+      .map((file) => filenameError(file.name) ?? fileTypeError(file.name, uploadable))
       .filter((message): message is string => message !== null);
 
     if (problems.length > 0) {
@@ -137,7 +157,7 @@ function PartField({ part, draft, onChange }: PartFieldProps) {
         id={fileId}
         className={styles.fileInput}
         multiple
-        accept="image/*"
+        accept={uploadable.map((ext) => `.${ext}`).join(",")}
         onChange={addFiles}
       />
       <label className={styles.fileLabel} htmlFor={fileId}>

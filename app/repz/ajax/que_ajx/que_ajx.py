@@ -11,7 +11,16 @@ from ..ajax_response import AjaxResponse
 from repz.services.question_service import que_listing
 from repz.services.quiz_service import invalidate_quiz_queue_cache
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
+
+
+def _visible_question_ids(question_ids, user_id):
+    """The requested ids the reader may see: their own questions and public ones."""
+    return session.execute(
+        select(question.question_id)
+        .where(question.question_id.in_(question_ids))
+        .where(or_(question.created_by == user_id, question.privacy == False))
+    ).scalars().all()
 
 
             # In the quemore page
@@ -140,7 +149,7 @@ def save_to_que():
     msg = ""
 
     if len(que) > 0:
-        qty_added = create_brand_new_quizq(que, UID)
+        qty_added = create_brand_new_quizq(_visible_question_ids(que, UID), UID)
         msg = "Saved " + str(qty_added) + " questions to your que. "
     else:
         qty_added = 0

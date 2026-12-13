@@ -8,7 +8,7 @@ Local Python debugging uses uv and the root `.venv`:
 
 ```sh
 uv venv --python "$(cat .python-version)" .venv
-uv pip install -r requirements.txt -r requirements-dev.txt 'hatchet-sdk==2.0.2'
+uv pip install -r requirements.txt -r requirements-dev.txt 'hatchet-sdk==2.0.3'
 uv pip check
 ```
 

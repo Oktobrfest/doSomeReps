@@ -14,6 +14,10 @@
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   {# Every React island reads its CSRF token from here; see lib/http.ts. #}
   <meta name="csrf-token" content="{{ csrf_token() }}">
+  {% if current_user.is_authenticated %}
+  {# The image types this user may upload; see question/QuestionFields.tsx. #}
+  <meta name="image-upload-extensions" content="{{ uploadable_extensions(current_user) | sort | join(',') }}">
+  {% endif %}
   {{ flask_util_js.js }}
 
   <title>

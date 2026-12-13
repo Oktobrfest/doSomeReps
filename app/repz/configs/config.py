@@ -31,7 +31,13 @@ class Config:
     UPLOADS_DEFAULT_DEST = environ.get("UPLOADS_DEFAULT_DEST", f'{APP_DIR}/{STATIC_FOLDER}') 
     UPLOAD_FOLDER = environ.get("UPLOAD_FOLDER", UPLOADS_DEFAULT_DEST) 
     UPLOADED_IMAGES_DEST = environ.get("UPLOADED_IMAGES_DEST", UPLOADS_DEFAULT_DEST) 
-    ALLOWED_EXTENSIONS = environ.get("ALLOWED_EXTENSIONS", {'png', 'jpg', 'jpeg', 'svg'})
+    ALLOWED_EXTENSIONS = {
+        ext.strip().lower()
+        for ext in environ.get("ALLOWED_EXTENSIONS", "png,jpg,jpeg,svg").split(",")
+        if ext.strip()
+    }
+    # SVG can carry script, so only admins may upload it.
+    ADMIN_ONLY_EXTENSIONS = {"svg"}
 
     # Redis Cache 
     CACHE_TYPE = "RedisCache"
