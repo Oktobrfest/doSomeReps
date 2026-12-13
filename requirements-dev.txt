@@ -1,6 +1,6 @@
 -r requirements.txt
-black==26.10.1
+black==26.12.0
 debugpy==1.8.22
-httpx==0.28.1
-pydevd-pycharm==263.7031.30
-pytest==9.1.1
+httpx2==2.18.1
+pydevd-pycharm==263.9005.27
+pytest==9.2.0

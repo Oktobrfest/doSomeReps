@@ -37,8 +37,18 @@ def validate_filename(filename):
     return True, None
 
 
+def file_extension(filename):
+    """Everything after the first dot, lowercased, as the upload rules compare it."""
+    return filename.split(".", 1)[1].lower() if "." in filename else ""
+
+
 def allowed_file(filename):
-    return (
-        "." in filename
-        and filename.split(".", 1)[1].lower() in current_app.config['ALLOWED_EXTENSIONS']
-    )
+    return file_extension(filename) in current_app.config['ALLOWED_EXTENSIONS']
+
+
+def uploadable_extensions(user):
+    """The image extensions `user` may upload: admin-only ones are left out for everyone else."""
+    allowed = current_app.config['ALLOWED_EXTENSIONS']
+    if user.is_admin:
+        return allowed
+    return allowed - current_app.config['ADMIN_ONLY_EXTENSIONS']

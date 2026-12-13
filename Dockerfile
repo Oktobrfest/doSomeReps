@@ -76,7 +76,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Install hatchet-sdk directly in the runtime stage. It is deliberately
 # excluded from requirements.txt (builder stage) because its namespace-
 # package layout does not survive the multi-stage COPY of site-packages.
-RUN pip install --no-cache-dir "hatchet-sdk==1.42.1"
+RUN pip install --no-cache-dir "hatchet-sdk==2.0.3"
 
 
 # ARG NODE_ENV=production
@@ -121,7 +121,7 @@ RUN mkdir -p /app/piper_voices && \
         es_MX-claude-high \
         ru_RU-irina-medium \
     ; do \
-        python -m piper.download_voices "$voice" --data-dir /app/piper_voices && \
+        python -m piper_tts.download_voices "$voice" --data-dir /app/piper_voices && \
         test -s "/app/piper_voices/${voice}.onnx" && \
         test -s "/app/piper_voices/${voice}.onnx.json"; \
     done

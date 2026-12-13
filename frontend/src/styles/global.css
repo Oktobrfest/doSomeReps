@@ -210,6 +210,16 @@
      wider than this, and never so narrow its controls stop being readable. */
   --rep-quiz-aside-width: clamp(280px, 24%, 400px);
 
+  /* ---- Question draft split ----
+     Shared by the add-content page, AI question generator and question editor.
+     At 38 / 62 inside 1600px, the 1rem form field and 1.25rem reading preview
+     wrap prose at nearly the same vertical rate while giving the preview the
+     same reading measure as the desktop quiz (~925px). */
+  --rep-editor-max-width: 1600px;
+  --rep-editor-gap: 16px;
+  --rep-editor-form-track: 38fr;
+  --rep-editor-preview-track: 62fr;
+
   --rep-color-panel-surface: rgba(255, 255, 255, 0.98);
   --rep-color-panel-grip: #9ca3af;
   --rep-color-panel-grip-hover: #6b7280;

@@ -29,6 +29,9 @@ def init_app():
     from .vite import vite_asset
     app.jinja_env.globals['vite_asset'] = vite_asset
 
+    from .home.form_validation import uploadable_extensions
+    app.jinja_env.globals['uploadable_extensions'] = uploadable_extensions
+
     with app.app_context():
 
         env = os.getenv('FLASK_ENV', 'production')

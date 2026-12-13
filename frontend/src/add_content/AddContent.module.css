@@ -3,6 +3,9 @@
   flex-direction: column;
   gap: 1.5rem;
   width: 100%;
+  max-width: var(--rep-editor-max-width);
+  margin-inline: auto;
+  padding-block: 16px;
   box-sizing: border-box;
 }
 

@@ -9,6 +9,7 @@ It listens for tasks triggered when a user adds questions to their quiz queue.
 """
 
 import logging
+from datetime import timedelta
 import os
 import sys
 import tempfile
@@ -39,7 +40,7 @@ def _create_workflow():
 
     @hatchet.task(
         name="generate_quiz_audio",
-        execution_timeout="5m",
+        execution_timeout=timedelta(minutes=5),
         retries=2,
         input_validator=AudioGenerationInput,
     )
@@ -166,7 +167,7 @@ def _create_workflow():
 
     @hatchet.task(
         name="generate_questions_workflow",
-        execution_timeout="5m",
+        execution_timeout=timedelta(minutes=5),
         retries=1,
         input_validator=QuestionGenInput,
     )
@@ -199,7 +200,7 @@ def _create_workflow():
 
     @hatchet.task(
         name="generate_questions_from_doc_workflow",
-        execution_timeout="10m",
+        execution_timeout=timedelta(minutes=10),
         retries=0,
         input_validator=DocumentGenInput,
     )

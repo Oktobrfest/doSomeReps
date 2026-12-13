@@ -86,21 +86,23 @@ def favicon():
     )
 
 
-@home.route("/about", methods=["GET", "POST"], endpoint="about")
-@cache.cached(timeout=500000)
-def about():
-    """About us page."""
+@cache.memoize(timeout=500000)
+def _review_intervals():
+    """Cached on its own: the rendered page carries the visitor's session, so it must not be."""
     day_qry = select(level.level_no,level.days_hence)
-    days_obj_all = session.execute(day_qry).all()
-
-    intervals = [
-        {"levelNo": d.level_no, "daysHence": d.days_hence} for d in days_obj_all
+    return [
+        {"levelNo": d.level_no, "daysHence": d.days_hence}
+        for d in session.execute(day_qry).all()
     ]
 
+
+@home.route("/about", methods=["GET", "POST"], endpoint="about")
+def about():
+    """About us page."""
     return render_template(
         "about.html",
         user=current_user,
-        intervals=intervals,
+        intervals=_review_intervals(),
         title="About",
         description="About us page.",
     )
@@ -335,9 +337,10 @@ def flag_question():
             }
         })
 
-    except Exception as e:
+    except Exception:
         session.rollback()
+        app.logger.exception("Failed to save flag")
         return jsonify({
             "success": False,
-            "error": f"Failed to save flag: {str(e)}"
+            "error": "Failed to save flag."
         }), 500

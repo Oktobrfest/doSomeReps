@@ -88,7 +88,7 @@ services:
           - ./postgresql/postgresql.conf:/etc/postgresql/postgresql.conf
 
   reps_redis:
-    image: redis:7-alpine
+    image: redis:8-alpine
     restart: on-failure:3
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -96,7 +96,7 @@ services:
       - "6379:6379"
 
   pgadmin:
-    image: dpage/pgadmin4:9.14
+    image: dpage/pgadmin4:9.20
     container_name: reps_pgadmin
     extra_hosts:
       - "host.docker.internal:host-gateway"

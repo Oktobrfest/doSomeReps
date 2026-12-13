@@ -260,9 +260,9 @@ def ai_qgen_generate():
         })
     except AIConfigError as e:
         return jsonify({"success": False, "error": str(e)}), 400
-    except Exception as e:
+    except Exception:
         logging.exception("AI question generation failed")
-        return jsonify({"success": False, "error": f"AI request failed: {e}"}), 500
+        return jsonify({"success": False, "error": "AI request failed."}), 500
 
 
 @ai.route("/ai_question_generator/api/delete", methods=["POST"])
@@ -318,7 +318,9 @@ def ai_qgen_extend():
 
     saved = None
     if question_id is not None:
-        saved = db_session.query(question).filter_by(question_id=question_id).first()
+        saved = db_session.query(question).filter_by(
+            question_id=question_id, created_by=current_user.id
+        ).first()
         if saved is None:
             return jsonify({"success": False, "error": "Question not found."}), 404
 
@@ -328,9 +330,9 @@ def ai_qgen_extend():
         )
     except AIConfigError as e:
         return jsonify({"success": False, "error": str(e)}), 400
-    except Exception as e:
+    except Exception:
         logging.exception("Extend failed")
-        return jsonify({"success": False, "error": f"Extend failed: {e}"}), 500
+        return jsonify({"success": False, "error": "Extend failed."}), 500
 
     if index is not None:
         generated[index] = extended

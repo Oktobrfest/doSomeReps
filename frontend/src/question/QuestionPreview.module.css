@@ -1,31 +1,25 @@
 /* The live preview's own look. Pages that place it in a split layout add a
    sizing class of their own; everything visible is written down here exactly
    once so no page's preview can drift from another's. */
-.preview {
-  display: block;
+.preview.preview {
+  box-sizing: border-box;
+  gap: var(--rep-editor-gap);
   background-color: var(--rep-color-surface);
   border: 1px solid var(--rep-color-border);
   border-radius: var(--rep-panel-radius);
   padding: var(--rep-panel-padding);
   box-shadow: var(--rep-shadow-card-raised);
-  transition: all 0.3s ease;
-}
-
-.preview > * {
-  margin-bottom: 16px;
-}
-
-.preview > *:last-child {
-  margin-bottom: 0;
 }
 
 .previewPaneHeader {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
   border-bottom: 2px solid var(--rep-color-border-strong);
   padding-bottom: 8px;
-  margin-bottom: 4px;
+  margin-bottom: 8px;
 }
 
 .previewPaneTitle {

@@ -57,8 +57,10 @@ export interface CategoryPickerProps {
   /**
    * Whether the disclosure starts open on a full-sized page. A page that has
    * somewhere else to set categories leaves this closed; a page where picking
-   * one is the next thing a writer does opens it. A phone ignores it: there
-   * the picker is a sheet, and opening it unasked would cover the page.
+   * one is the next thing a writer does opens it. When no categories are
+   * selected, it expands either way so there is something to choose from. A
+   * phone ignores it: there the picker is a sheet, and opening it unasked
+   * would cover the page.
    */
   defaultExpanded?: boolean;
 }
@@ -89,7 +91,13 @@ export function CategoryPicker({
   const [moving, setMoving] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [expanded, setExpanded] = useState(defaultExpanded);
+  const [expanded, setExpanded] = useState(defaultExpanded || selectedCategories.length === 0);
+
+  useEffect(() => {
+    if (selectedCategories.length === 0) {
+      setExpanded(true);
+    }
+  }, [selectedCategories.length]);
 
   useEffect(() => {
     onOpenChange?.(fullSized ? expanded : sheetOpen);

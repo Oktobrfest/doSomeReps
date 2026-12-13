@@ -129,7 +129,7 @@ def ask_ai_transcribe():
                     time.perf_counter() - t_total, e, traceback.format_exc())
         return jsonify({
             "ok": False,
-            "error": f"Transcription failed: {str(e)}"
+            "error": "Transcription failed."
         }), 500
     finally:
         t_clean = time.perf_counter()
@@ -317,7 +317,7 @@ def ask_ai():
     except Exception as e:
         import traceback
         logger.error("Ask AI LLM call FAILED: %s\n%s", e, traceback.format_exc())
-        return jsonify({"ok": False, "error": f"AI request failed: {e}"}), 500
+        return jsonify({"ok": False, "error": "AI request failed."}), 500
 
     answer = (answer or "").strip()
     if not answer:
@@ -391,7 +391,7 @@ def ask_ai_speak():
             "ok": True,
             "audio_b64": None,
             "audio_content_type": "audio/mpeg",
-            "warning": f"TTS generation failed: {e}",
+            "warning": "TTS generation failed.",
         })
 
     logger.info("=== ASK AI SPEAK REQUEST SUCCESS (total=%.3fs) ===", time.perf_counter() - t_total)

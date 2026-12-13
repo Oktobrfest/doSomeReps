@@ -91,10 +91,11 @@ def get_ai_config():
         response = jsonify(result_data)
         response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
         return response
-    except Exception as e:
+    except Exception:
+        logging.exception("Failed to load AI configuration")
         return jsonify({
             "success": False,
-            "error": f"Failed to load configuration: {str(e)}"
+            "error": "Failed to load configuration."
         }), 500
 
 
@@ -137,11 +138,12 @@ def save_ai_provider():
             "success": True,
             "message": f"Successfully updated credentials for {provider_name.upper()}!"
         })
-    except Exception as e:
+    except Exception:
         session.rollback()
+        logging.exception("Failed to save AI provider")
         return jsonify({
             "success": False,
-            "error": f"Failed to save provider: {str(e)}"
+            "error": "Failed to save provider."
         }), 500
 
 
@@ -161,11 +163,12 @@ def delete_ai_provider(provider_id):
             "success": True,
             "message": "Provider credentials successfully deleted!"
         })
-    except Exception as e:
+    except Exception:
         session.rollback()
+        logging.exception("Failed to delete AI provider")
         return jsonify({
             "success": False,
-            "error": f"Failed to delete provider: {str(e)}"
+            "error": "Failed to delete provider."
         }), 500
 
 
@@ -203,11 +206,12 @@ def save_ai_integration():
             "success": True,
             "message": f"Successfully saved configuration for {modality.upper()} modality!"
         })
-    except Exception as e:
+    except Exception:
         session.rollback()
+        logging.exception("Failed to save AI integration")
         return jsonify({
             "success": False,
-            "error": f"Failed to save integration: {str(e)}"
+            "error": "Failed to save integration."
         }), 500
 
 
@@ -227,11 +231,12 @@ def delete_ai_integration(integration_id):
             "success": True,
             "message": "Modality integration cleared successfully!"
         })
-    except Exception as e:
+    except Exception:
         session.rollback()
+        logging.exception("Failed to clear AI integration")
         return jsonify({
             "success": False,
-            "error": f"Failed to clear integration: {str(e)}"
+            "error": "Failed to clear integration."
         }), 500
 
 
@@ -266,12 +271,11 @@ def test_ai_completion():
         })
     except AIConfigError as e:
         return jsonify({"success": False, "error": str(e)}), 400
-    except Exception as e:
-        import traceback
-        logging.error(traceback.format_exc())
+    except Exception:
+        logging.exception("AI integration test failed")
         return jsonify({
             "success": False,
-            "error": f"An error occurred while connecting to the AI provider: {str(e)}"
+            "error": "The AI provider request failed. Check your API key and model, then try again."
         }), 500
 
 

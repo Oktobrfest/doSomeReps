@@ -4,7 +4,6 @@ import { useAskAi } from "../ask_ai/useAskAi";
 import type { AskAiContext } from "../ask_ai/types";
 import { QuestionDraftActions } from "../question/QuestionDraftActions";
 import { QuestionFields } from "../question/QuestionFields";
-import { QuestionPreview } from "../question/QuestionPreview";
 import { createQuestion } from "../question/question_api";
 import {
   draftError,
@@ -17,8 +16,9 @@ import { notify } from "../toast/notify";
 import styles from "./AddContent.module.css";
 import sharedStyles from "../styles/shared.module.css";
 
-/** Questions written here tend to come in runs under the same categories. */
+/** Questions written here tend to come in runs under the same categories and queue preference. */
 const CATEGORIES_KEY = "addcontent.categories";
+const AUTO_QUE_KEY = "addcontent.autoQue";
 
 function storedCategories(): string[] {
   try {
@@ -30,8 +30,21 @@ function storedCategories(): string[] {
   }
 }
 
+function storedAutoQue(): boolean {
+  try {
+    return localStorage.getItem(AUTO_QUE_KEY) === "true";
+  } catch {
+    // Unreadable storage only costs the page its remembered queue choice.
+    return false;
+  }
+}
+
 export function AddContentPage() {
-  const [draft, setDraft] = useState<QuestionDraft>(() => ({ ...emptyDraft(), categories: storedCategories() }));
+  const [draft, setDraft] = useState<QuestionDraft>(() => ({
+    ...emptyDraft(),
+    categories: storedCategories(),
+    autoQue: storedAutoQue(),
+  }));
   const [saving, setSaving] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(true);
 
@@ -60,6 +73,14 @@ export function AddContentPage() {
     }
   }, [draft.categories]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(AUTO_QUE_KEY, String(draft.autoQue));
+    } catch {
+      // Unwritable storage only costs the next visit its remembered queue choice.
+    }
+  }, [draft.autoQue]);
+
   const handleSave = async () => {
     const problem = draftError(draft);
     if (problem) {
@@ -70,7 +91,7 @@ export function AddContentPage() {
     setSaving(true);
     try {
       await createQuestion(draft);
-      setDraft({ ...emptyDraft(), categories: draft.categories });
+      setDraft({ ...emptyDraft(), categories: draft.categories, autoQue: draft.autoQue });
       notify.success("New question created.");
     } catch (err) {
       notify.error(errorMessage(err, "Could not save the question."));
@@ -105,35 +126,22 @@ export function AddContentPage() {
           />
         </div>
 
-        <div
-          className={`${sharedStyles.splitLayout}${
-            previewOpen ? "" : ` ${sharedStyles.splitLayoutNoPreview}`
-          }`}
-        >
-          <div className={sharedStyles.formPane}>
-            <QuestionFields value={draft} onChange={setDraft} categoriesExpanded />
-          </div>
-
-          <div className={sharedStyles.previewColumn}>
-            {previewOpen && (
-              <div className={sharedStyles.previewTrack}>
-                <QuestionPreview
-                  draft={draft}
-                  onHide={() => setPreviewOpen(false)}
-                  className={sharedStyles.previewPane}
-                />
-              </div>
-            )}
-
+        <QuestionFields
+          value={draft}
+          onChange={setDraft}
+          categoriesExpanded
+          previewOpen={previewOpen}
+          onHidePreview={() => setPreviewOpen(false)}
+          bottomAction={
             <button
               type="submit"
-              className={`${sharedStyles.actionButton} ${sharedStyles.btnBlue} ${sharedStyles.bottomSaveBtn}`}
+              className={`${sharedStyles.actionButton} ${sharedStyles.btnBlue}`}
               disabled={saving}
             >
               {saving ? "Saving..." : "Save Question"}
             </button>
-          </div>
-        </div>
+          }
+        />
       </form>
 
       <div id="ask-ai-conversation-root" className={styles.askAiRoot}>

@@ -1,7 +1,7 @@
 import os
 from datetime import datetime
 
-from flask import Blueprint, redirect, url_for, session, current_app, request, abort, flash
+from flask import Blueprint, redirect, url_for, session, current_app, abort, flash
 from flask_login import login_user, logout_user
 from authlib.integrations.flask_client import OAuth
 from authlib.integrations.base_client.errors import MismatchingStateError, OAuthError
@@ -13,7 +13,7 @@ from sqlalchemy.exc import IntegrityError
 from urllib.parse import urlencode
 
 from ..database import session as dbsession
-from ..models import users as Users
+from ..models import ADMIN_ROLE, USER_ROLE, users as Users
 from ..configs.oidc import OIDCConfig
 from ..services.quiz_service import start_guide_for_new_user
 
@@ -83,8 +83,7 @@ def sso_callback():
     username = userinfo.get("preferred_username") or email or userinfo.get("sub")
     groups = userinfo.get("groups", []) or []
 
-    # Simple role mapping: 1=user, 2=admin
-    role = 2 if ("reps-admin" in groups or "sysadmin" in groups) else 1
+    role = ADMIN_ROLE if ("reps-admin" in groups or "sysadmin" in groups) else USER_ROLE
 
     # Upsert local user without password (SSO owns auth)
     stmt = select(Users).where(Users.username == username)
@@ -109,7 +108,7 @@ def sso_callback():
         user_obj = new_user
     else:
         # Keep local role in sync with Authentik groups
-        if getattr(existing, "role", 1) != role:
+        if existing.role != role:
             existing.role = role
             dbsession.commit()
         user_obj = existing
@@ -117,9 +116,7 @@ def sso_callback():
     login_user(user_obj)
     landing = "home.quiz" if start_guide_for_new_user(user_obj.id) else "home.homepage"
     flash("Logged in via SSO", category="success")
-    # Optionally: honor ?next=
-    next_url = request.args.get("next") or url_for(landing)
-    return redirect(next_url)
+    return redirect(url_for(landing))
 
 
 @auth.route("/logout")

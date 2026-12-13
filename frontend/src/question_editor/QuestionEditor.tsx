@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import { LoadingState } from "../components/LoadingState";
 import { QuestionDraftActions } from "../question/QuestionDraftActions";
 import { QuestionFields } from "../question/QuestionFields";
-import { QuestionPreview } from "../question/QuestionPreview";
 import { AskAiPanel } from "../ask_ai/AskAiPanel";
 import { useAskAi } from "../ask_ai/useAskAi";
 import type { AskAiContext } from "../ask_ai/types";
@@ -91,14 +90,13 @@ export function QuestionEditor({
         </div>
 
         <div className={styles.cardBody}>
-          <div className={styles.splitLayout}>
-            <div className={styles.formPane}>
-              <QuestionFields
-                value={draft}
-                onChange={editor.setDraft}
-                showAutoQue={false}
-              />
-
+          <QuestionFields
+            value={draft}
+            onChange={editor.setDraft}
+            showAutoQue={false}
+            previewOpen={previewOpen}
+            onHidePreview={() => setPreviewOpen(false)}
+            extraFields={
               <div className={styles.audioCard}>
                 <div className={styles.audioHeader}>
                   <i className={`fa fa-volume-up ${sharedStyles.iconSpacing}`}></i>
@@ -176,16 +174,8 @@ export function QuestionEditor({
                   )}
                 </div>
               </div>
-            </div>
-
-            {previewOpen && (
-              <QuestionPreview
-                draft={draft}
-                onHide={() => setPreviewOpen(false)}
-                className={styles.previewPane}
-              />
-            )}
-          </div>
+            }
+          />
 
           <div id="ask-ai-conversation-root" className={styles.askAiRoot}>
             <AskAiPanel state={askAi} />

@@ -1,8 +1,33 @@
 .reading {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   min-width: 0;
-  overflow-x: auto;
   font-family: var(--rep-font-family-system);
   color: var(--rep-color-text-primary);
+}
+
+/* Grid-row indices are inert while `.reading` is a flex column, and lock each
+   part onto its matching editor track once a split preview promotes `.reading`
+   to `grid-template-rows: subgrid`. */
+.questionSlot {
+  grid-row: 1;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.questionSlot .text > :last-child {
+  margin-bottom: 0;
+}
+
+.hintSlot {
+  grid-row: 2;
+  min-width: 0;
+}
+
+.answerSlot {
+  grid-row: 3;
+  min-width: 0;
 }
 
 /* Question, hint and answer are one card in three colours: the part's name on a
